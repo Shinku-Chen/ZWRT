@@ -35,7 +35,17 @@ const PID_NAMES = {
 	'5000001': 'BESTV记录4K',
 	'5000002': 'BESTV动画4K',
 	'5000028': '欢笑剧场4K',
-	'2197674': 'CCTV1'
+	'2197674': 'CCTV1',
+	'123222': 'BesTV Live',
+	'123223': 'BesTV Live',
+	'123224': 'BesTV直播10',
+	'123225': 'BesTV',
+	'123226': 'BesTV',
+	'123227': 'BesTV',
+	'123228': 'BesTV',
+	'2197671': 'BesTV',
+	'2197672': 'BesTV',
+	'2197673': 'BesTV'
 };
 
 // Verified live channels that are absent from both ottauth and EPG responses.

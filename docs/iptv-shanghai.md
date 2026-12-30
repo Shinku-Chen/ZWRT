@@ -229,7 +229,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/stream/<组播IP>:<端
 - 每次刷新根据 `network.lan.device`、UCI bridge section（与 `zte-iptv-ctl find_br_lan_section()` 相同的配置化父桥回退，支持如 `network.lan.device=br-lan.1` → 父桥 `br-lan`）以及 `zte_iptv.main.vlan_id` 动态解析 `<bridge>.<vlan_id>`，不再硬编码 `br-lan.85`；在其上临时创建 `bp<vlan_id>`（VLAN 85 时为 `bp85`）macvlan 接口，通过 `udhcpc` 一次性获取 B 面 `30.150.x.x` 地址；只添加上海电信认证/EPG 网段的策略路由，**不安装默认路由**，不改变 `br-lan.<vlan_id>` 静态地址、主 WAN 或机顶盒配置；拉取结束或收到 EXIT/INT/TERM 时由 `trap` 清理逻辑删除临时接口与临时 HTTP/Cookie 文件。
 - 认证 `authenticator` 的明文 JSON 直接通过管道 stdin 交给 `openssl enc`，不再写入 `/var/run/zte-iptv-msd/.playlist.aes.in`；wrapper 使用 `umask 077`，正常或异常退出都会清理 `.playlist.http.body`、`.playlist.cookies` 等临时文件。
 - 认证链：`4kLogAuth.do`（GET + POST 取 `encrytoken`）→ `ottauth`（`authenticator` 为 AES-128-ECB，密钥 `MD5("123456")`，明文 JSON 含 `Randon`/`EncryToken`/`UserID`/`SN`/`MAC`/`MagicCode`/`UpdateTime`，**不包含 IP 字段**）→ EPG `index.jsp` / `funcportalauth.jsp` / `portal.jsp` → `AuthByAjax.jsp` → `epg7getChannelByAjax.jsp`。
-- 频道名来自 EPG 频道表 JSON（`name`、`mixNo`、`ID`），与 `ottauth` 的 `channelArray` 按 PID 零填充规则匹配组播地址；4K 频道和少量已验证的 OTT 独有频道带内置名称映射（含 2026-12 新增的 5 个 4K 卫视、BESTV 电影/记录/动画 4K、欢笑剧场4K、CCTV1）。EPG 未收录的其他频道显示为 `频道 <编号>`。此外会按需补入经实测可用的静态频道 `CCTV-16奥林匹克4K`（`233.18.204.114:5140`）。
+- 频道名来自 EPG 频道表 JSON（`name`、`mixNo`、`ID`），与 `ottauth` 的 `channelArray` 按 PID 零填充规则匹配组播地址；4K 频道和少量已验证的 OTT 独有频道带内置名称映射（含 2026-12 新增的 5 个 4K 卫视、BESTV 电影/记录/动画 4K、欢笑剧场4K、CCTV1、BesTV/BesTV Live/BesTV直播10）。EPG 未收录的其他频道显示为 `频道 <编号>`。此外会按需补入经实测可用的静态频道 `CCTV-16奥林匹克4K`（`233.18.204.114:5140`）。
 - 生成 `/var/run/zte-iptv-msd/playlist.m3u` 与 `/var/run/zte-iptv-msd/playlist.status.json`；失败时**保留上一份有效 M3U**，记录 `last_error`、`last_success`、频道数，约 60 秒后重试；每次刷新都会重新认证，不依赖长期会话；`playlist_interval=0` 时守护进程不自动拉取，重启 MSD 会保留上一份有效 M3U 供手动刷新前继续使用。
 
 ### 9.3 为什么必须认证（2026-12-26 实测）
@@ -277,7 +277,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/stream/<组播IP>:<端
 
 - 仅内置上海电信 EPG 自动认证，无数据源选择或自定义 URL 源。
 - 仅用于直播列表；FCC 快速切台与 RTSP 回看未启用，EPG 节目单、点播与回看仍由机顶盒或运营商应用完成。
-- 频道名称和数量以运营商 EPG / ottauth 返回为主，并叠加内置的 4K / 已验证 OTT 频道名称映射与静态频道；其余未匹配频道仍按编号回退。
+- 频道名称和数量以运营商 EPG / ottauth 返回为主，并叠加内置的 4K / 已验证 OTT 频道名称映射与静态频道；BesTV 系列使用社区清单中的泛化名，5000027 与 703125 暂无可靠名称仍保留编号。
 - 认证请求的 UserID 必须为本机机顶盒真实业务账号；SN/MAC 必须非空（实测当前可随机，建议填真实值）。请仅在自有设备上使用，不要把这些值提交到公开仓库、Issue 或 PR。
 - 4022 默认对局域网无鉴权开放；开启 `zte_msd.main.token` 后所有 4022 路径均需 `?token=...`，状态页/播放器/M3U 会自动透传 token，但请勿在不可信网络中暴露 4022 端口或分享带 token 的 M3U。
 - 浏览器网页播放器依赖 MSE/H.264；4K HEVC 等浏览器不支持解码的频道可能黑屏/报错，页面会提示改用 PotPlayer / VLC 或打开 M3U。未内置公网 CDN fallback，完全依赖本机自托管 `/mpegts.min.js`。
