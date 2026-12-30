@@ -25,8 +25,29 @@ const PID_NAMES = {
 	'6000140': '湖南卫视4K',
 	'6000141': '江苏卫视4K',
 	'6000142': '四川卫视4K',
-	'6000143': '山东卫视4K'
+	'6000143': '山东卫视4K',
+	'6000154': '天津卫视4K',
+	'6000155': '江西卫视4K',
+	'6000156': '重庆卫视4K',
+	'6000157': '辽宁卫视4K',
+	'6000158': '贵州卫视4K',
+	'4307720': 'BESTV电影4K',
+	'5000001': 'BESTV记录4K',
+	'5000002': 'BESTV动画4K',
+	'5000028': '欢笑剧场4K',
+	'2197674': 'CCTV1'
 };
+
+// Verified live channels that are absent from both ottauth and EPG responses.
+const STATIC_CHANNELS = [
+	{
+		no: 9999,
+		name: 'CCTV-16奥林匹克4K',
+		pid: 'cctv16oly4k',
+		id: 'cctv16oly4k',
+		igmp: 'igmp://233.18.204.114:5140'
+	}
+];
 
 function shq(s) {
 	let out = "'";
@@ -574,6 +595,28 @@ function fetch_epg(cfg) {
 			pid: b.pid,
 			id: b.channel_id || b.pid,
 			igmp: b.igmp
+		});
+	}
+	let seen_igmp = {};
+	let seen_pid = {};
+	for (let m in merged) {
+		let target = convert_igmp_url(m.igmp);
+		if (length(target))
+			seen_igmp[target] = true;
+		seen_pid[m.pid] = true;
+	}
+	for (let sc in STATIC_CHANNELS) {
+		let target = convert_igmp_url(sc.igmp);
+		if (!length(target) || seen_igmp[target] || seen_pid[sc.pid])
+			continue;
+		seen_igmp[target] = true;
+		seen_pid[sc.pid] = true;
+		push(merged, {
+			no: sc.no,
+			name: sc.name,
+			pid: sc.pid,
+			id: sc.id || sc.pid,
+			igmp: sc.igmp
 		});
 	}
 	return {
