@@ -48,17 +48,6 @@ const PID_NAMES = {
 	'2197673': 'BesTV'
 };
 
-// Verified live channels that are absent from both ottauth and EPG responses.
-const STATIC_CHANNELS = [
-	{
-		no: 9999,
-		name: 'CCTV-16奥林匹克4K',
-		pid: 'cctv16oly4k',
-		id: 'cctv16oly4k',
-		igmp: 'igmp://233.18.204.114:5140'
-	}
-];
-
 function shq(s) {
 	let out = "'";
 	for (let i = 0; i < length(s); i++) {
@@ -605,28 +594,6 @@ function fetch_epg(cfg) {
 			pid: b.pid,
 			id: b.channel_id || b.pid,
 			igmp: b.igmp
-		});
-	}
-	let seen_igmp = {};
-	let seen_pid = {};
-	for (let m in merged) {
-		let target = convert_igmp_url(m.igmp);
-		if (length(target))
-			seen_igmp[target] = true;
-		seen_pid[m.pid] = true;
-	}
-	for (let sc in STATIC_CHANNELS) {
-		let target = convert_igmp_url(sc.igmp);
-		if (!length(target) || seen_igmp[target] || seen_pid[sc.pid])
-			continue;
-		seen_igmp[target] = true;
-		seen_pid[sc.pid] = true;
-		push(merged, {
-			no: sc.no,
-			name: sc.name,
-			pid: sc.pid,
-			id: sc.id || sc.pid,
-			igmp: sc.igmp
 		});
 	}
 	return {
